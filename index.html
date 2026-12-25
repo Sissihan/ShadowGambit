@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>影棋·暗阵</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>.hidden{display:none!important}#game-wrap{display:none}#game-wrap:not(.hidden){display:block}#auth-msg{color:#f87171;min-height:1.2em;margin:6px 0}</style>
+</head>
+<body>
+  <div id="health-warning" class="health-warning">
+    <div class="health-warning-inner">
+      <h1 class="health-warning-game">影棋<span>·</span>暗阵</h1>
+      <h2 class="health-warning-heading">健康游戏忠告</h2>
+      <div class="health-warning-body">
+        <p>抵制不良游戏，拒绝盗版游戏。</p>
+        <p>注意自我保护，谨防受骗上当。</p>
+        <p>适度游戏益脑，沉迷游戏伤身。</p>
+        <p>合理安排时间，享受健康生活。</p>
+      </div>
+      <p class="health-warning-age">本游戏为棋类策略游戏，适合 12 岁及以上用户。</p>
+      <button type="button" id="btn-health-enter" class="btn health-warning-btn">我已阅读，进入游戏</button>
+    </div>
+  </div>
+  <div id="landing" class="landing hidden">
+    <div class="landing-bg"></div>
+    <div class="landing-inner">
+      <header class="landing-hero">
+        <p class="landing-badge">中国象棋变体 · 暗子对战</p>
+        <h1 class="landing-title">影棋<span>·</span>暗阵</h1>
+        <p class="landing-sub">棋盘之上，皆为迷雾。你看透己方，却看不穿对手。</p>
+      </header>
+      <div class="landing-grid">
+        <section class="landing-demo panel-glass"><h2>明暗子一览</h2><canvas id="demo-board" width="340" height="380"></canvas></section>
+        <section class="landing-auth panel-glass">
+          <h2>棋手入局</h2>
+          <input id="auth-username" type="text" placeholder="输入棋手名号" maxlength="16" autocomplete="off">
+          <p id="auth-msg" class="auth-msg"></p>
+          <div class="btn-row">
+            <button type="button" id="btn-register" class="btn primary">注册入局</button>
+            <button type="button" id="btn-login" class="btn secondary">继续征程</button>
+          </div>
+          <button type="button" class="btn-rules-link" data-action="show-rules">行棋规则</button>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div id="game-wrap" class="app hidden">
+    <header class="header header-game">
+      <div class="header-brand">
+        <h1>影棋·暗阵</h1>
+        <p class="tagline">布阵封存暗子 · 角标辨明暗</p>
+      </div>
+    </header>
+    <div class="layout">
+      <aside class="sidebar sidebar-left">
+        <section class="panel player-panel">
+          <h2>棋手档案</h2>
+          <div class="player-header">
+            <div class="player-avatar" id="player-avatar" aria-hidden="true">—</div>
+            <div class="player-meta">
+              <p class="player-name" id="player-name">—</p>
+              <p class="player-rank" id="player-rank">九级棋士</p>
+            </div>
+          </div>
+          <p class="player-stats">积分 <strong id="player-points">0</strong> · <span id="player-record">0胜 0负</span></p>
+          <p id="promo-hint" class="promo-hint"></p>
+        </section>
+        <section class="panel achievements">
+          <h2>成就</h2>
+          <ul id="achievements-list"></ul>
+        </section>
+        <section class="panel panel-status">
+          <h2>对局状态</h2>
+          <div class="status-body">
+            <div class="status-main">
+              <div id="turn-badge" class="turn-badge red">布阵</div>
+              <p id="status-text" class="status-text">布阵阶段</p>
+              <p id="hint-text" class="hint-text"></p>
+            </div>
+            <button type="button" id="btn-new-game-mobile" class="btn primary btn-block mobile-only">重新开始布阵</button>
+          </div>
+        </section>
+        <section class="panel panel-actions">
+          <h2>操作</h2>
+          <div class="btn-col">
+            <button type="button" id="btn-confirm-start" class="btn primary">确认开局</button>
+            <button type="button" id="btn-reveal" class="btn accent" disabled>亮阵</button>
+            <button type="button" id="btn-reveal-combo" class="btn accent hidden">连击行棋</button>
+            <button type="button" id="btn-end-turn" class="btn secondary hidden">结束回合</button>
+            <button type="button" id="btn-undo" class="btn secondary">悔棋</button>
+            <button type="button" class="btn-rules-link" data-action="show-rules">行棋规则</button>
+          </div>
+        </section>
+      </aside>
+      <main class="board-area">
+        <div class="board-frame">
+          <div class="board-label board-label-top">暗雾区 · 敌方显示「背」+ 角标「暗」</div>
+          <canvas id="board"></canvas>
+          <div class="board-label board-label-bottom">己阵 · 可见兵种 · 角标「暗」= 未亮</div>
+        </div>
+        <div class="board-footer">
+          <button type="button" id="btn-logout" class="btn secondary btn-block">返回首页</button>
+        </div>
+      </main>
+      <aside class="sidebar sidebar-right">
+        <section class="panel panel-settings">
+          <h2>对局设置</h2>
+          <label class="field-label">对阵模式</label>
+          <div class="radio-group" id="match-mode-group">
+            <label class="radio-item"><input type="radio" name="match-mode" value="ai" checked><span>人机对阵</span></label>
+            <label class="radio-item"><input type="radio" name="match-mode" value="local"><span>双人对阵</span></label>
+          </div>
+          <p class="setup-mode-hint match-mode-hint" id="match-mode-hint">与电脑 AI 对战，积分与段位计入档案</p>
+          <div id="ai-tier-block">
+            <label class="field-label">AI 段位</label>
+            <select id="opponent-tier" class="select">
+              <option value="8" selected>九级棋士</option>
+              <option value="16">一级棋士</option>
+              <option value="18">棋协大师</option>
+              <option value="20">特级大师</option>
+            </select>
+          </div>
+          <button type="button" id="btn-new-game" class="btn primary btn-block">开始新对局</button>
+        </section>
+        <section class="panel setup-mode-panel">
+          <h2>布阵模式</h2>
+          <div class="radio-group" id="setup-mode-group">
+            <label class="radio-item"><input type="radio" name="setup-mode" value="last" checked><span>上次布阵</span></label>
+            <label class="radio-item"><input type="radio" name="setup-mode" value="random"><span>随机布阵</span></label>
+            <label class="radio-item"><input type="radio" name="setup-mode" value="classic"><span>经典布阵</span></label>
+            <label class="radio-item"><input type="radio" name="setup-mode" value="manual"><span>人工布阵</span></label>
+          </div>
+          <p class="setup-mode-hint" id="setup-mode-hint">加载上次保存的自定义布局</p>
+        </section>
+        <section class="panel panel-casualties hidden">
+          <h2>双方战损</h2>
+          <div class="casualties-block">
+            <p class="casualties-label" id="casualties-label-red">我方损失</p>
+            <div id="casualties-red" class="casualties-list"></div>
+          </div>
+          <div class="casualties-block">
+            <p class="casualties-label" id="casualties-label-black">敌方损失</p>
+            <div id="casualties-black" class="casualties-list"></div>
+          </div>
+        </section>
+        <section id="setup-panel" class="panel hidden">
+          <h2>人工布阵</h2>
+          <p class="setup-hint">炮、兵卒可放在己方半场（第5–9行）任意空位；大子限底线两行，点击已放棋子可收回。</p>
+          <div id="piece-pool" class="piece-pool"></div>
+          <div class="btn-row"><button type="button" id="btn-autofill" class="btn secondary">自动补全</button></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="rules-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="modal-card modal-card-wide rules-modal">
+      <h2 id="rules-modal-title">影棋·暗阵 — 行棋规则</h2>
+      <p class="modal-desc">以下为暗子对战专用规则，与传统象棋有所不同。</p>
+      <div id="rules-modal-body" class="rules-modal-body"></div>
+      <button type="button" id="btn-close-rules" class="btn primary btn-block">知道了</button>
+    </div>
+  </div>
+
+  <script src="js/constants.js"></script><script src="js/ranks.js"></script><script src="js/board.js"></script>
+  <script src="js/rules.js"></script><script src="js/player.js"></script><script src="js/piece-art.js"></script>
+  <script src="js/game-rules.js"></script>
+  <script src="js/game.js"></script><script src="js/ai.js"></script><script src="js/renderer.js"></script>
+  <script src="js/demo.js"></script><script src="js/main.js"></script>
+</body>
+</html>
