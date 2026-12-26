@@ -385,8 +385,26 @@ window.ShadowChess = window.ShadowChess || {};
       return pool;
     }
 
-    previewBlackSetup(tier = 8, playerLayoutHistory = []) {
+    applyBlackLayout(layout) {
+      if (!SC.validateBlackLayout || !SC.validateBlackLayout(layout)) return false;
       this.clearBlackPieces();
+      for (const { row, col, type } of layout) {
+        this.board.set(row, col, makePiece(BLACK, type, false));
+      }
+      return true;
+    }
+
+    previewBlackSetup(tier = 8, playerLayoutHistory = []) {
+      const chosen = SC.chooseBlackLayout ? SC.chooseBlackLayout(tier, playerLayoutHistory) : null;
+      if (chosen && this.applyBlackLayout(chosen.pieces)) {
+        this.blackLayoutId = chosen.id;
+        this.blackLayoutName = chosen.name;
+        return;
+      }
+
+      this.clearBlackPieces();
+      this.blackLayoutId = 'random';
+      this.blackLayoutName = '现行随机';
       const pool = this.buildBlackLayoutPool(tier, playerLayoutHistory);
       const majors = pool.slice();
       const minorTypes = ['c', 'c', 'p', 'p', 'p', 'p', 'p'];

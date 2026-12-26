@@ -140,7 +140,6 @@ window.ShadowChess = window.ShadowChess || {};
             const local = this.coordMove(board, move.from, move.to);
             this.makeMove(board, local);
             total += this.evaluate(board, color);
-            this.searchState.nodes += 1;
             this.unmakeMove(board, local);
           }
           return { move, score: total / worlds.length + this.shallowNoise() };
@@ -152,8 +151,13 @@ window.ShadowChess = window.ShadowChess || {};
         bestScore = scored[0].score;
         reachedDepth = 1;
       } else {
+        let lastDepthMs = 0;
         for (let d = 1; d <= depth; d++) {
+          const remain = this.searchState.deadline - nowMs();
+          if (d > 1 && lastDepthMs > 0 && remain < Math.max(180, lastDepthMs * 0.7)) break;
+          const depthStarted = nowMs();
           const result = this.searchRootBelief(worlds, realMoves, d, bestMove, color);
+          lastDepthMs = nowMs() - depthStarted;
           if (!result.complete && d > 1) break;
           if (result.move) {
             bestMove = result.move;
@@ -366,16 +370,31 @@ window.ShadowChess = window.ShadowChess || {};
       let bestMove = null;
       let flag = TT_UPPER;
       const alphaOrig = alpha;
+      const next = color === RED ? BLACK : RED;
+      let searched = 0;
 
       for (const move of moves) {
         this.makeMove(board, move);
         let score;
         if (move.capture && move.capture.type === 'k') {
           score = MATE - ply;
+        } else if (searched === 0) {
+          score = -this.alphabeta(board, depth - 1, -beta, -alpha, next, ply + 1);
         } else {
-          score = -this.alphabeta(board, depth - 1, -beta, -alpha, color === RED ? BLACK : RED, ply + 1);
+          let reduction = 0;
+          if (depth >= 3 && searched >= 3 && !move.capture && !move.reveal && !inCheck) {
+            reduction = 1;
+          }
+          score = -this.alphabeta(board, depth - 1 - reduction, -alpha - 1, -alpha, next, ply + 1);
+          if (score > alpha && reduction > 0) {
+            score = -this.alphabeta(board, depth - 1, -alpha - 1, -alpha, next, ply + 1);
+          }
+          if (score > alpha && score < beta) {
+            score = -this.alphabeta(board, depth - 1, -beta, -alpha, next, ply + 1);
+          }
         }
         this.unmakeMove(board, move);
+        searched++;
 
         if (this.searchState.timedOut) return 0;
 
@@ -530,12 +549,41 @@ window.ShadowChess = window.ShadowChess || {};
           }
           break;
         }
+        case 'r':
+        case 'c':
+          return this.slideSquares(board, from, piece.type);
         default:
           for (let r = 0; r < BOARD.H; r++) {
             for (let c = 0; c < BOARD.W; c++) {
               if (r !== from.row || c !== from.col) dests.push({ row: r, col: c });
             }
           }
+      }
+      return dests;
+    }
+
+    slideSquares(board, from, type) {
+      const dests = [];
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (const [dr, dc] of dirs) {
+        let r = from.row + dr;
+        let c = from.col + dc;
+        let screened = false;
+        while (r >= 0 && r < BOARD.H && c >= 0 && c < BOARD.W) {
+          const occupant = board.get(r, c);
+          if (type === 'r') {
+            dests.push({ row: r, col: c });
+            if (occupant) break;
+          } else if (!screened) {
+            if (!occupant) dests.push({ row: r, col: c });
+            else screened = true;
+          } else if (occupant) {
+            dests.push({ row: r, col: c });
+            break;
+          }
+          r += dr;
+          c += dc;
+        }
       }
       return dests;
     }

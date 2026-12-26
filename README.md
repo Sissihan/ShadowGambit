@@ -37,6 +37,7 @@ js/constants.js     棋盘、棋子与布阵范围
 js/rules.js         明暗子走法与胜负
 js/game.js          对局状态
 js/game-rules.js    规则说明
+js/layouts.js       黑方具名布局
 js/ai.js            人机对手
 js/player.js        棋手档案、积分与成就
 js/ranks.js         段位与晋升
