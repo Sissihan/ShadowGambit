@@ -28,7 +28,7 @@ window.ShadowChess = window.ShadowChess || {};
     ctx.fillStyle = 'rgba(148,163,184,0.5)';
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('— 楚河汉界 —', W / 2, H / 2 + 4);
+    ctx.fillText(SC.t ? SC.t('demo.river') : '— 楚河汉界 —', W / 2, H / 2 + 4);
 
     const R = 28;
     const samples = [
@@ -50,9 +50,9 @@ window.ShadowChess = window.ShadowChess || {};
     ctx.font = '10px sans-serif';
     ctx.fillStyle = '#a78bfa';
     ctx.textAlign = 'left';
-    ctx.fillText('敌方暗雾区', 24, 32);
+    ctx.fillText(SC.t ? SC.t('demo.enemy') : '敌方暗雾区', 24, 32);
     ctx.fillStyle = '#fca5a5';
-    ctx.fillText('己方阵地', 24, H / 2 + 28);
+    ctx.fillText(SC.t ? SC.t('demo.home') : '己方阵地', 24, H / 2 + 28);
 
     samples.forEach(({ x, y, piece }) => {
       PieceArt.draw(ctx, piece, x, y, R, { setupPhase: false });
@@ -61,9 +61,12 @@ window.ShadowChess = window.ShadowChess || {};
       ctx.fillStyle = 'rgba(251,191,36,0.85)';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('↑ 己方见字+角标 / 敌方见背+角标', W / 2, H - 12);
+      ctx.fillText(SC.t ? SC.t('demo.legend') : '↑ 己方见字+角标 / 敌方见背+角标', W / 2, H - 12);
   }
 
-  document.addEventListener('DOMContentLoaded', drawDemoBoard);
+  document.addEventListener('DOMContentLoaded', () => {
+    if (SC.i18n && SC.i18n.ready) drawDemoBoard();
+  });
+  document.addEventListener('localechange', drawDemoBoard);
   SC.drawDemoBoard = drawDemoBoard;
 })(window.ShadowChess);

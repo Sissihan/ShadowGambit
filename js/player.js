@@ -103,8 +103,8 @@ window.ShadowChess = window.ShadowChess || {};
 
     createPlayer(username) {
       const name = String(username || '').trim();
-      if (!name) return { ok: false, msg: '请输入棋手名' };
-      if (this.findByName(name)) return { ok: false, msg: '该棋手名已存在' };
+      if (!name) return { ok: false, msg: SC.t('msg.needName') };
+      if (this.findByName(name)) return { ok: false, msg: SC.t('msg.nameTaken') };
 
       const id = `p_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const player = {
@@ -145,7 +145,7 @@ window.ShadowChess = window.ShadowChess || {};
     loginByName(name) {
       const trimmed = String(name || '').trim();
       const p = this.findByName(trimmed);
-      if (!p) return { ok: false, msg: '棋手不存在，请先注册' };
+      if (!p) return { ok: false, msg: SC.t('msg.noPlayer') };
       this.login(p.id);
       return { ok: true, player: p };
     }
@@ -207,7 +207,7 @@ window.ShadowChess = window.ShadowChess || {};
         if (!p.achievements.includes(id)) {
           p.achievements.push(id);
           const ach = SC.ACHIEVEMENTS[id];
-          if (ach) events.push({ type: 'achievement', ...ach });
+          if (ach) events.push({ type: 'achievement', id, title: SC.getAchievementTitle(id) });
         }
       };
 

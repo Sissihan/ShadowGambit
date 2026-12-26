@@ -264,11 +264,11 @@ window.ShadowChess = window.ShadowChess || {};
 
     placeSetupPiece(row, col, type) {
       if (!this.canPlaceAt(row, col, type)) {
-        return { ok: false, msg: SC.isMajorType(type) ? '大子只能放在底线区域' : '不能在此放置' };
+        return { ok: false, msg: SC.isMajorType(type) ? SC.t('err.majorBack') : SC.t('err.cannotPlace') };
       }
 
       const idx = this.setupPool.indexOf(type);
-      if (idx === -1) return { ok: false, msg: '该棋子已放完' };
+      if (idx === -1) return { ok: false, msg: SC.t('err.pieceUsed') };
 
       this.setupPool.splice(idx, 1);
       this.board.set(row, col, makePiece(RED, type, false));
@@ -278,21 +278,21 @@ window.ShadowChess = window.ShadowChess || {};
     swapRedPieces(from, to) {
       const p1 = this.board.get(from.row, from.col);
       const p2 = this.board.get(to.row, to.col);
-      if (!p1 || p1.color !== RED) return { ok: false, msg: '请选择己方棋子' };
+      if (!p1 || p1.color !== RED) return { ok: false, msg: SC.t('err.needOwn') };
 
       if (SC.isMajorType(p1.type) && !SC.SETUP_ROWS_RED.includes(to.row)) {
-        return { ok: false, msg: '大子只能放在底线区域' };
+        return { ok: false, msg: SC.t('err.majorBack') };
       }
       if (p2) {
-        if (p2.color !== RED) return { ok: false, msg: '只能交换己方棋子' };
+        if (p2.color !== RED) return { ok: false, msg: SC.t('err.swapOwn') };
         if (SC.isMajorType(p2.type) && !SC.SETUP_ROWS_RED.includes(from.row)) {
-          return { ok: false, msg: '大子只能放在底线区域' };
+          return { ok: false, msg: SC.t('err.majorBack') };
         }
       }
 
       if (SC.isMajorType(p1.type) || (p2 && SC.isMajorType(p2.type))) {
         if (!SC.SETUP_ROWS_RED.includes(from.row) || !SC.SETUP_ROWS_RED.includes(to.row)) {
-          return { ok: false, msg: '大子只能在底线区域交换' };
+          return { ok: false, msg: SC.t('err.swapMajor') };
         }
       }
 
@@ -355,7 +355,7 @@ window.ShadowChess = window.ShadowChess || {};
 
     finishSetup() {
       if (this.setupPool.length > 0) {
-        return { ok: false, msg: `还有 ${this.setupPool.length} 枚棋子未摆放` };
+        return { ok: false, msg: SC.t('err.unplaced', { count: this.setupPool.length }) };
       }
       for (const { piece } of this.board.allPieces(RED)) {
         piece.revealed = false;
@@ -376,7 +376,7 @@ window.ShadowChess = window.ShadowChess || {};
       const rank = SC.getRankByTier(tier);
       let pool = shuffle(SETUP_PIECES.slice());
 
-      if (rank.aiLevel >= 5 && playerLayoutHistory.length > 0) {
+      if (rank.aiLevel >= 6 && playerLayoutHistory.length > 0) {
         const last = playerLayoutHistory[0];
         if (last) pool = this.counterLayoutPool(last);
       } else if (rank.aiLevel >= 3) {
@@ -482,11 +482,11 @@ window.ShadowChess = window.ShadowChess || {};
     applyMove(from, to, options = {}) {
       const { revealOnly = false, revealCombo = false } = options;
       const piece = this.board.get(from.row, from.col);
-      if (!piece) return { ok: false, msg: '无棋子' };
+      if (!piece) return { ok: false, msg: SC.t('err.noPiece') };
 
       if (revealOnly) {
-        if (piece.revealed) return { ok: false, msg: '已是明子' };
-        if (piece.color !== this.turn) return { ok: false, msg: '只能亮己方棋子' };
+        if (piece.revealed) return { ok: false, msg: SC.t('err.alreadyOpen') };
+        if (piece.color !== this.turn) return { ok: false, msg: SC.t('err.revealOwn') };
         this.pushHistory();
         piece.revealed = true;
         this.lastFlip = { row: from.row, col: from.col };
@@ -494,11 +494,11 @@ window.ShadowChess = window.ShadowChess || {};
         if (revealCombo && this.canRevealCombo(this.turn)) {
           this.useRevealCombo(this.turn);
           this.pendingRevealMove = { color: this.turn, fromFlip: { row: from.row, col: from.col } };
-          return { ok: true, revealCombo: true, msg: '亮阵连击！请继续行棋' };
+          return { ok: true, revealCombo: true, msg: SC.t('err.revealCombo') };
         }
 
         if (this.canRevealCombo(this.turn)) {
-          return { ok: true, awaitComboChoice: true, msg: '亮阵成功，可选择连击继续行棋或结束回合' };
+          return { ok: true, awaitComboChoice: true, msg: SC.t('err.revealOk') };
         }
 
         this.turn = this.turn === RED ? BLACK : RED;
@@ -506,7 +506,7 @@ window.ShadowChess = window.ShadowChess || {};
       }
 
       if (!this.rules.isValidMove(this.board, from, to, this.turn)) {
-        return { ok: false, msg: '非法走法' };
+        return { ok: false, msg: SC.t('err.illegal') };
       }
 
       this.pushHistory();
@@ -548,16 +548,16 @@ window.ShadowChess = window.ShadowChess || {};
 
     confirmRevealCombo() {
       if (!this.canRevealCombo(this.turn)) {
-        return { ok: false, msg: '亮阵连击次数已用完' };
+        return { ok: false, msg: SC.t('err.comboUsed') };
       }
       this.useRevealCombo(this.turn);
       this.pendingRevealMove = { color: this.turn };
-      return { ok: true, revealCombo: true, msg: '亮阵连击！请继续行棋' };
+      return { ok: true, revealCombo: true, msg: SC.t('err.revealCombo') };
     }
 
     declineRevealCombo() {
       if (this.pendingRevealMove) {
-        return { ok: false, msg: '请先完成连击行棋' };
+        return { ok: false, msg: SC.t('err.comboFirst') };
       }
       this.turn = this.turn === RED ? BLACK : RED;
       return this.afterTurn();
@@ -575,7 +575,7 @@ window.ShadowChess = window.ShadowChess || {};
         this.winner = this.turn;
         this.status = 'ended';
         this.finalizeStats(this.turn);
-        return { ok: true, gameOver: true, winner: this.turn, reason: '困毙' };
+        return { ok: true, gameOver: true, winner: this.turn, reason: SC.t('err.stalemate') };
       }
 
       if (this.pendingRevealMove && this.pendingRevealMove.color === this.turn) {

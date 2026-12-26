@@ -6,28 +6,13 @@ window.ShadowChess = window.ShadowChess || {};
     RED, BLACK, getRankTitle, getRankByTier, ACHIEVEMENTS,
   } = SC;
 
-  const TYPE_LABELS = {
-    k: '帅', a: '仕', b: '相', n: '马', r: '车', c: '炮', p: '兵',
-  };
+  const t = (key, vars) => SC.t(key, vars);
 
-  const SETUP_MODE_HINTS = {
-    last: '加载上次保存的自定义布局',
-    random: '16 枚棋子随机打乱，炮/兵卒可放己方半场任意空位',
-    classic: '传统象棋标准开局位置',
-    manual: '炮/兵卒可放己方半场任意空位；大子限底线两行',
-  };
+  const typeLabel = (type) => t('piece.' + type);
 
-  const SETUP_MODE_LABELS = {
-    last: '上次布阵',
-    random: '随机布阵',
-    classic: '经典布阵',
-    manual: '人工布阵',
-  };
+  const setupModeHint = (mode) => t('setup.hint' + mode.charAt(0).toUpperCase() + mode.slice(1));
 
-  const MATCH_MODE_HINTS = {
-    ai: '与电脑 AI 对战，积分与段位计入档案',
-    local: '同一设备双人轮流走棋，不计入积分与段位',
-  };
+  const setupModeLabel = (mode) => t('setup.' + mode);
 
   class App {
     constructor() {
@@ -46,8 +31,8 @@ window.ShadowChess = window.ShadowChess || {};
       try {
         this.initHealthWarning();
       } catch (err) {
-        console.error('影棋初始化失败:', err);
-        this.setAuthMsg('页面加载异常: ' + err.message);
+        console.error(err);
+        this.setAuthMsg(t('msg.pageError', { error: err.message }));
       }
     }
 
@@ -75,11 +60,12 @@ window.ShadowChess = window.ShadowChess || {};
     initGameEngine() {
       if (this.gameReady) return;
       this.canvas = document.getElementById('board');
-      if (!this.canvas) throw new Error('找不到棋盘 canvas');
+      if (!this.canvas) throw new Error(t('msg.missingCanvas'));
       this.game = new GameState();
       this.rules = new RuleEngine();
       this.ai = new AI();
       this.renderer = new Renderer(this.canvas, this.game);
+      this.fillOpponentOptions();
       this.bindGameUI();
       SC.bindRulesModal?.();
       this.gameReady = true;
@@ -90,7 +76,7 @@ window.ShadowChess = window.ShadowChess || {};
       const login = document.getElementById('btn-login');
       const input = document.getElementById('auth-username');
 
-      if (!reg || !login) throw new Error('找不到注册/登录按钮');
+      if (!reg || !login) throw new Error(t('msg.missingAuth'));
 
       SC.bindRulesModal?.();
 
@@ -128,6 +114,8 @@ window.ShadowChess = window.ShadowChess || {};
       });
       document.getElementById('opponent-tier').addEventListener('change', (e) => {
         this.game.opponentTier = parseInt(e.target.value, 10);
+        this.ai.setTier(this.game.opponentTier, this.game.playerLayoutHistory);
+        this.updateAiComputeHint();
         if (this.game.phase === 'setup') {
           this.game.previewBlackSetup(this.game.opponentTier, this.game.playerLayoutHistory);
           this.refreshView();
@@ -155,6 +143,7 @@ window.ShadowChess = window.ShadowChess || {};
       if (p) this.players.update(p.id, { matchMode: mode });
       if (this.game) this.game.matchMode = mode;
       this.syncMatchModeUI();
+      if (mode === 'local') this.setMessage(t('msg.localTurn'));
       if (this.game?.phase === 'setup') {
         this.applySetupMode(this.getSetupMode());
       } else {
@@ -167,11 +156,11 @@ window.ShadowChess = window.ShadowChess || {};
       document.getElementById('ai-tier-block')?.classList.toggle('hidden', local);
       document.getElementById('game-wrap')?.classList.toggle('match-local', local);
       const hint = document.getElementById('match-mode-hint');
-      if (hint) hint.textContent = MATCH_MODE_HINTS[local ? 'local' : 'ai'];
+      if (hint) hint.textContent = t(local ? 'settings.localHint' : 'settings.aiHint');
       const redLabel = document.getElementById('casualties-label-red');
       const blackLabel = document.getElementById('casualties-label-black');
-      if (redLabel) redLabel.textContent = local ? '红方损失' : '我方损失';
-      if (blackLabel) blackLabel.textContent = local ? '黑方损失' : '敌方损失';
+      if (redLabel) redLabel.textContent = local ? t('casualties.red') : t('casualties.mine');
+      if (blackLabel) blackLabel.textContent = local ? t('casualties.black') : t('casualties.enemy');
     }
 
     getSetupMode() {
@@ -196,7 +185,7 @@ window.ShadowChess = window.ShadowChess || {};
       const btn = document.getElementById('btn-register');
       if (btn) {
         btn.disabled = loading;
-        btn.textContent = loading ? '注册中…' : '注册入局';
+        btn.textContent = loading ? t('landing.registering') : t('landing.register');
       }
     }
 
@@ -217,7 +206,7 @@ window.ShadowChess = window.ShadowChess || {};
         this.startNewGame();
       } catch (err) {
         console.error(err);
-        this.setAuthMsg('进入游戏失败: ' + err.message);
+        this.setAuthMsg(t('msg.enterFail', { error: err.message }));
         this.showLanding(true);
       }
     }
@@ -236,7 +225,7 @@ window.ShadowChess = window.ShadowChess || {};
     register() {
       const name = this.getUsername();
       if (!name) {
-        this.setAuthMsg('请输入棋手名');
+        this.setAuthMsg(t('msg.needName'));
         document.getElementById('auth-username')?.focus();
         return;
       }
@@ -251,7 +240,7 @@ window.ShadowChess = window.ShadowChess || {};
         this.enterGame();
       } catch (err) {
         console.error(err);
-        this.setAuthMsg('注册失败: ' + err.message);
+        this.setAuthMsg(t('msg.registerFail', { error: err.message }));
       } finally {
         this.setRegisterLoading(false);
       }
@@ -260,7 +249,7 @@ window.ShadowChess = window.ShadowChess || {};
     login() {
       const name = this.getUsername();
       if (!name) {
-        this.setAuthMsg('请输入棋手名');
+        this.setAuthMsg(t('msg.needName'));
         return;
       }
       try {
@@ -273,7 +262,7 @@ window.ShadowChess = window.ShadowChess || {};
         this.enterGame();
       } catch (err) {
         console.error(err);
-        this.setAuthMsg('登录失败: ' + err.message);
+        this.setAuthMsg(t('msg.loginFail', { error: err.message }));
       }
     }
 
@@ -296,9 +285,14 @@ window.ShadowChess = window.ShadowChess || {};
       if (avatar) avatar.textContent = (p.username || '—').slice(0, 1);
       document.getElementById('player-rank').textContent = getRankTitle(p.tier);
       document.getElementById('player-points').textContent = p.points;
-      document.getElementById('player-record').textContent = `${p.totalWins}胜 ${p.totalLosses}负 · ${p.winStreak}连胜`;
+      document.getElementById('player-record').textContent = t('player.record', {
+        wins: p.totalWins,
+        losses: p.totalLosses,
+        streak: p.winStreak,
+      });
       this.setSetupMode(p.layoutMode || 'last');
-      document.getElementById('opponent-tier').value = String(p.opponentTier || p.tier);
+      document.getElementById('opponent-tier').value = String(SC.nearestAiTier(p.opponentTier || p.tier));
+      this.updateAiComputeHint();
       const matchMode = p.matchMode === 'local' ? 'local' : 'ai';
       document.querySelectorAll('input[name="match-mode"]').forEach((el) => {
         el.checked = el.value === matchMode;
@@ -306,8 +300,11 @@ window.ShadowChess = window.ShadowChess || {};
       this.syncMatchModeUI();
 
       const promo = SC.promotionRequirement(p.tier);
-      document.getElementById('promo-hint').textContent =
-        `晋升：${promo.streak}连胜 或 累计${promo.cumulative}胜（积分≥${promo.minPoints}）`;
+      document.getElementById('promo-hint').textContent = t('player.promo', {
+        streak: promo.streak,
+        cumulative: promo.cumulative,
+        points: promo.minPoints,
+      });
 
       this.renderAchievements(p);
     }
@@ -319,8 +316,9 @@ window.ShadowChess = window.ShadowChess || {};
       all.forEach((a) => {
         const li = document.createElement('li');
         li.className = p.achievements.includes(a.id) ? 'unlocked' : 'locked';
-        li.title = a.desc;
-        li.textContent = p.achievements.includes(a.id) ? `✓ ${a.title}` : `○ ${a.title}`;
+        li.title = SC.getAchievementDesc(a.id);
+        const title = SC.getAchievementTitle(a.id);
+        li.textContent = p.achievements.includes(a.id) ? `✓ ${title}` : `○ ${title}`;
         el.appendChild(li);
       });
     }
@@ -344,7 +342,7 @@ window.ShadowChess = window.ShadowChess || {};
         if (!inPlay || list.length === 0) {
           const empty = document.createElement('span');
           empty.className = 'casualties-empty';
-          empty.textContent = inPlay ? '暂无' : '—';
+          empty.textContent = inPlay ? t('casualties.empty') : '—';
           el.appendChild(empty);
           return;
         }
@@ -356,9 +354,9 @@ window.ShadowChess = window.ShadowChess || {};
           if (label === null) {
             chip.classList.add('casualty-unknown');
             chip.innerHTML =
-              '<span class="casualty-chip-face" aria-hidden="true">背</span>' +
-              '<span class="casualty-chip-badge">暗</span>';
-            chip.title = '被吃时仍为暗子';
+              '<span class="casualty-chip-face" aria-hidden="true">' + t('badge.back') + '</span>' +
+              '<span class="casualty-chip-badge">' + t('badge.hidden') + '</span>';
+            chip.title = t('casualties.hiddenTitle');
           } else {
             chip.textContent = label;
           }
@@ -374,7 +372,7 @@ window.ShadowChess = window.ShadowChess || {};
       const manual = mode === 'manual';
       document.getElementById('setup-panel').classList.toggle('hidden', !manual);
       const hint = document.getElementById('setup-mode-hint');
-      if (hint) hint.textContent = SETUP_MODE_HINTS[mode] || '';
+      if (hint) hint.textContent = setupModeHint(mode) || '';
       const confirmBtn = document.getElementById('btn-confirm-start');
       if (confirmBtn && this.game) {
         confirmBtn.disabled = manual && this.game.setupPool.length > 0;
@@ -386,7 +384,7 @@ window.ShadowChess = window.ShadowChess || {};
       if (!p || !this.game) return;
 
       const resolved = mode === 'standard' ? 'classic' : mode;
-      const opponentTier = parseInt(document.getElementById('opponent-tier').value, 10) || p.opponentTier || 8;
+      const opponentTier = SC.nearestAiTier(parseInt(document.getElementById('opponent-tier').value, 10) || p.opponentTier || 8);
 
       this.selected = null;
       this.setupSwapFrom = null;
@@ -421,11 +419,11 @@ window.ShadowChess = window.ShadowChess || {};
       this.refreshView();
 
       if (resolved === 'manual') {
-        this.setMessage('人工布阵：从棋子池放置，或点击底线两子交换');
+        this.setMessage(t('msg.manualStart'));
       } else if (this.game.setupPool.length === 0) {
-        this.setMessage(`已加载${SETUP_MODE_LABELS[resolved]}，点击「确认开局」开始`);
+        this.setMessage(t('msg.loadedConfirm', { mode: setupModeLabel(resolved) }));
       } else {
-        this.setMessage(`已加载${SETUP_MODE_LABELS[resolved]}`);
+        this.setMessage(t('msg.loaded', { mode: setupModeLabel(resolved) }));
       }
     }
 
@@ -450,7 +448,7 @@ window.ShadowChess = window.ShadowChess || {};
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'pool-piece' + (this.selectedPoolType === type ? ' selected' : '');
-        btn.textContent = `${TYPE_LABELS[type]} ×${counts[type]}`;
+        btn.textContent = `${typeLabel(type)} ×${counts[type]}`;
         btn.addEventListener('click', () => {
           this.selectedPoolType = this.selectedPoolType === type ? null : type;
           this.renderPool();
@@ -519,7 +517,7 @@ window.ShadowChess = window.ShadowChess || {};
         }
         if (result.revealComboActive) {
           this.showComboChoice(false);
-          this.setMessage('亮阵连击生效！请继续行棋');
+          this.setMessage(t('msg.comboActive'));
           return;
         }
         this.afterHumanMove();
@@ -529,9 +527,9 @@ window.ShadowChess = window.ShadowChess || {};
     afterHumanMove() {
       if (!this.isLocalMatch()) this.runAI();
       else if (this.game.turn === BLACK) {
-        this.setMessage('请传递设备给执黑方');
+        this.setMessage(t('msg.passBlack'));
       } else {
-        this.setMessage('请执红方走棋');
+        this.setMessage(t('msg.playRed'));
       }
     }
 
@@ -560,7 +558,7 @@ window.ShadowChess = window.ShadowChess || {};
       if (existing && existing.color === RED && SC.RED_MAJOR_ROWS.includes(pos.row)) {
         this.setupSwapFrom = pos;
         this.renderer.setSelection(pos, []);
-        this.setMessage('已选中，再点击另一枚底线棋子交换');
+        this.setMessage(t('msg.swapHint'));
         return;
       }
 
@@ -569,13 +567,13 @@ window.ShadowChess = window.ShadowChess || {};
         this.renderPool();
         this.updateSetupPanel('manual');
         this.refreshView();
-        this.setMessage('已收回棋子，可重新摆放');
+        this.setMessage(t('msg.pickedUp'));
         return;
       }
 
       const type = this.selectedPoolType;
       if (!type) {
-        this.setMessage('请先从棋子池选择要摆放的棋子，或点击已放棋子收回');
+        this.setMessage(t('msg.needPool'));
         return;
       }
 
@@ -595,7 +593,7 @@ window.ShadowChess = window.ShadowChess || {};
       const side = this.game.turn;
       const piece = this.game.board.get(pos.row, pos.col);
       if (!piece || piece.color !== side || piece.revealed) {
-        this.setMessage('请选择当前行棋方未亮的暗子');
+        this.setMessage(t('msg.needHidden'));
         return;
       }
       const result = this.game.applyMove(pos, pos, { revealOnly: true, revealCombo: false });
@@ -610,14 +608,14 @@ window.ShadowChess = window.ShadowChess || {};
         if (result.awaitComboChoice) {
           this.showComboChoice(true);
           const left = this.game.getRevealComboLeft(side);
-          this.setMessage(`亮阵成功！剩余 ${left} 次连击机会，请选择「连击行棋」或「结束回合」`);
+          this.setMessage(t('msg.revealChoice', { left }));
           this.game.revealMode = false;
           document.getElementById('btn-reveal').classList.remove('active');
           return;
         }
         if (result.revealCombo) {
           this.showComboChoice(false);
-          this.setMessage(`亮阵连击！剩余${this.game.getRevealComboLeft(side)}次，请继续行棋`);
+          this.setMessage(t('msg.comboLeft', { left: this.game.getRevealComboLeft(side) }));
           this.game.revealMode = false;
           document.getElementById('btn-reveal').classList.remove('active');
           return;
@@ -643,7 +641,7 @@ window.ShadowChess = window.ShadowChess || {};
       this.showComboChoice(false);
       this.updateStatus();
       this.refreshView();
-      this.setMessage(`亮阵连击！剩余${this.game.getRevealComboLeft(this.game.turn)}次，请继续行棋`);
+      this.setMessage(t('msg.comboLeft', { left: this.game.getRevealComboLeft(this.game.turn) }));
     }
 
     declineRevealCombo() {
@@ -666,15 +664,18 @@ window.ShadowChess = window.ShadowChess || {};
       if (this.game.phase !== 'playing' || this.game.status !== 'playing') return;
       this.game.revealMode = !this.game.revealMode;
       document.getElementById('btn-reveal').classList.toggle('active', this.game.revealMode);
-      const sideLabel = this.game.turn === RED ? '红方' : '黑方';
+      const sideLabel = this.game.turn === RED ? t('status.red') : t('status.black');
       const comboLeft = this.game.getRevealComboLeft(this.game.turn);
-      const comboHint = comboLeft > 0 ? `（剩余${comboLeft}次连击，亮阵后可选择继续行棋）` : '（连击已用完，亮阵后由对方行棋）';
-      this.setMessage(this.game.revealMode ? `${sideLabel}亮阵模式：点击己方暗子将其翻开（消耗一步）${comboHint}` : '');
+      const comboHint = comboLeft > 0 ? t('msg.comboRemain', { left: comboLeft }) : t('msg.comboUsed');
+      this.setMessage(this.game.revealMode ? t('msg.revealMode', { side: sideLabel, combo: comboHint }) : '');
     }
 
     finishSetup() {
       const p = this.players.current();
       this.game.playerLayoutHistory = p?.layoutHistory || [];
+      const opponentTier = SC.nearestAiTier(parseInt(document.getElementById('opponent-tier').value, 10) || p?.opponentTier || 8);
+      this.game.opponentTier = opponentTier;
+      this.ai.setTier(opponentTier, this.game.playerLayoutHistory);
       const res = this.game.finishSetup();
       if (!res.ok) {
         this.setMessage(res.msg);
@@ -692,9 +693,9 @@ window.ShadowChess = window.ShadowChess || {};
       this.updateStatus();
       this.refreshView();
       if (this.isLocalMatch()) {
-        this.setMessage('双人对阵：红方先手，请执红方走棋');
+        this.setMessage(t('msg.localStart'));
       } else {
-        this.setMessage(`对战 ${getRankTitle(this.game.opponentTier)} 级 AI`);
+        this.setMessage(t('msg.vsAi', { rank: getRankTitle(this.game.opponentTier) }));
       }
     }
 
@@ -709,9 +710,10 @@ window.ShadowChess = window.ShadowChess || {};
       if (this.game.status !== 'playing' || this.game.turn !== BLACK) return;
       this.aiThinking = true;
       const aiTitle = getRankTitle(this.game.opponentTier);
-      this.setMessage(`${aiTitle} AI 思考中…`);
+      this.setMessage(t('msg.aiThinking', { rank: aiTitle }));
       setTimeout(() => {
         const move = this.ai.chooseMove(this.game);
+        let gameOver = false;
         if (move) {
           const flipBefore = move.reveal;
           const result = this.game.applyMove(move.from, move.to);
@@ -720,10 +722,38 @@ window.ShadowChess = window.ShadowChess || {};
           }
           this.updateStatus();
           this.refreshView();
-          if (result.gameOver) this.onGameOver(result);
+          gameOver = !!result.gameOver;
+          if (gameOver) this.onGameOver(result);
         }
         this.aiThinking = false;
+        if (!gameOver) this.showAiCompute();
       }, 400 + this.ai.level * 80);
+    }
+
+    updateAiComputeHint() {
+      const el = document.getElementById('ai-compute-hint');
+      if (!el) return;
+      const tier = parseInt(document.getElementById('opponent-tier').value, 10) || 8;
+      const profile = SC.getAiProfile(tier);
+      el.textContent = t('settings.computeProfile', {
+        rank: getRankTitle(tier),
+        depth: profile.depth,
+        time: profile.timeMs,
+        worlds: profile.worlds,
+      });
+    }
+
+    showAiCompute() {
+      const search = this.ai && this.ai.lastSearch;
+      if (!search || this.isLocalMatch()) return;
+      const nps = search.ms > 0 ? Math.round(search.nodes * 1000 / search.ms) : search.nodes;
+      this.setMessage(t('msg.compute', {
+        depth: search.depth,
+        target: search.targetDepth,
+        nodes: search.nodes,
+        ms: search.ms,
+        nps,
+      }));
     }
 
     onGameOver(result) {
@@ -732,7 +762,7 @@ window.ShadowChess = window.ShadowChess || {};
 
       let msg = '';
       if (this.isLocalMatch()) {
-        msg = result.winner === RED ? '游戏结束：红方获胜' : '游戏结束：黑方获胜';
+        msg = result.winner === RED ? t('status.endRed') : t('status.endBlack');
         this.setMessage(msg);
         return;
       }
@@ -740,14 +770,14 @@ window.ShadowChess = window.ShadowChess || {};
       if (result.winner === RED) {
         const stats = this.game.stats;
         const r = this.players.recordWin(p.id, this.game.opponentTier, stats);
-        msg = `胜利！+${r.pointsGained} 积分`;
+        msg = t('msg.winPoints', { points: r.pointsGained });
         r.events.forEach((ev) => {
-          if (ev.type === 'promote') msg += ` · 晋升「${ev.title}」`;
-          if (ev.type === 'achievement') msg += ` · 解锁「${ev.title}」`;
+          if (ev.type === 'promote') msg += t('msg.promote', { title: ev.title });
+          if (ev.type === 'achievement') msg += t('msg.achievement', { title: ev.title });
         });
       } else {
         const r = this.players.recordLoss(p.id, this.game.opponentTier);
-        msg = `失败… -${r.pointsLost} 积分`;
+        msg = t('msg.losePoints', { points: r.pointsLost });
       }
       this.syncPlayerUI();
       this.setMessage(msg);
@@ -776,32 +806,59 @@ window.ShadowChess = window.ShadowChess || {};
       const local = game.matchMode === 'local';
 
       if (game.phase === 'setup') {
-        el.textContent = local ? '布阵阶段 · 双人对阵' : '布阵阶段';
+        el.textContent = local ? t('status.setupLocal') : t('status.setup');
       } else if (game.status === 'ended') {
         if (local) {
-          el.textContent = game.winner === RED ? '游戏结束：红方获胜' : '游戏结束：黑方获胜';
+          el.textContent = game.winner === RED ? t('status.endRed') : t('status.endBlack');
         } else {
           el.textContent =
             game.winner === RED
-              ? `游戏结束：你击败了 ${opp} AI！`
-              : `游戏结束：${opp} AI 获胜`;
+              ? t('status.winAi', { rank: opp })
+              : t('status.loseAi', { rank: opp });
         }
       } else if (game.turn === RED) {
-        const comboHint = game.pendingRevealMove ? '【连击中】' : '';
+        const comboHint = game.pendingRevealMove ? t('status.combo') : '';
         el.textContent = game.revealMode
-          ? (local ? `红方走棋 · 亮阵模式${comboHint}` : `红方走棋 · 亮阵模式${comboHint}`)
-          : (local ? `红方走棋（双人模式）${comboHint}` : `红方走棋（你的回合）${comboHint}`);
+          ? t('status.redReveal', { combo: comboHint })
+          : t(local ? 'status.redTurnLocal' : 'status.redTurn', { combo: comboHint });
       } else {
-        const comboHint = game.pendingRevealMove ? '【连击中】' : '';
+        const comboHint = game.pendingRevealMove ? t('status.combo') : '';
         el.textContent = game.revealMode
-          ? (local ? `黑方走棋 · 亮阵模式${comboHint}` : `${opp} AI · 亮阵模式${comboHint}`)
-          : (local ? `黑方走棋（双人模式）${comboHint}` : `黑方走棋（${opp} AI）${comboHint}`);
+          ? (local ? t('status.blackRevealLocal', { combo: comboHint }) : t('status.blackRevealAi', { rank: opp, combo: comboHint }))
+          : (local ? t('status.blackTurnLocal', { combo: comboHint }) : t('status.blackTurn', { rank: opp, combo: comboHint }));
       }
 
       document.getElementById('turn-badge').textContent =
-        game.phase === 'setup' ? '布阵' : game.turn === RED ? '红方' : '黑方';
+        game.phase === 'setup' ? t('status.badgeSetup') : game.turn === RED ? t('status.red') : t('status.black');
       document.getElementById('turn-badge').className =
         'turn-badge ' + (game.turn === RED ? 'red' : 'black');
+    }
+
+    fillOpponentOptions() {
+      const select = document.getElementById('opponent-tier');
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = '';
+      SC.AI_OPPONENTS.forEach((tier) => {
+        const option = document.createElement('option');
+        option.value = String(tier);
+        option.textContent = getRankTitle(tier);
+        select.appendChild(option);
+      });
+      if (current) select.value = current;
+    }
+
+    onLocaleChange() {
+      this.fillOpponentOptions();
+      if (SC.drawDemoBoard) SC.drawDemoBoard();
+      if (!this.players.current()) return;
+      this.syncPlayerUI();
+      if (!this.game) return;
+      this.updateSetupPanel(this.getSetupMode());
+      this.renderPool();
+      this.updateStatus();
+      this.updateAiComputeHint();
+      this.refreshView();
     }
 
     setMessage(msg) {
@@ -815,12 +872,16 @@ window.ShadowChess = window.ShadowChess || {};
       if (window.Capacitor?.isNativePlatform?.()) {
         document.body.classList.add('native-mobile');
       }
+      await SC.initI18n?.();
       await SC.initStorage?.();
       window.app = new App();
+      document.addEventListener('localechange', () => {
+        if (window.app) window.app.onLocaleChange();
+      });
     } catch (err) {
       console.error(err);
       const msg = document.getElementById('auth-msg');
-      if (msg) msg.textContent = '启动失败，请用本地服务器打开: npx serve .';
+      if (msg) msg.textContent = (SC.t ? SC.t('msg.bootFail') : '启动失败，请用本地服务器打开: npx serve .');
     }
   });
 })(window.ShadowChess);

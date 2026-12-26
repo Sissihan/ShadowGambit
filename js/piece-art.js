@@ -21,7 +21,7 @@ window.ShadowChess = window.ShadowChess || {};
         this.drawEnemyBack(ctx, R);
       }
 
-      this.drawBadge(ctx, R, revealed ? '明' : '暗');
+      this.drawBadge(ctx, R, revealed);
 
       if (flipping) {
         ctx.beginPath();
@@ -88,32 +88,33 @@ window.ShadowChess = window.ShadowChess || {};
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText('背', 0, 0);
+      ctx.fillText(SC.t ? SC.t('badge.back') : '背', 0, 0);
     },
 
     /** 右上角明暗徽标 */
-    drawBadge(ctx, R, text) {
+    drawBadge(ctx, R, revealed) {
       const bx = R * 0.62;
       const by = -R * 0.62;
       const bw = R * 0.52;
       const bh = R * 0.36;
+      const text = SC.t ? SC.t(revealed ? 'badge.open' : 'badge.hidden') : (revealed ? '明' : '暗');
 
       ctx.beginPath();
       ctx.rect(bx - bw / 2, by - bh / 2, bw, bh);
-      if (text === '明') {
+      if (revealed) {
         ctx.fillStyle = '#ca8a04';
       } else {
         ctx.fillStyle = '#1e3a5f';
       }
       ctx.fill();
-      ctx.strokeStyle = text === '明' ? '#fde047' : '#475569';
+      ctx.strokeStyle = revealed ? '#fde047' : '#475569';
       ctx.lineWidth = 1;
       ctx.stroke();
 
       ctx.font = `bold ${Math.floor(R * 0.32)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = text === '明' ? '#fef9c3' : '#cbd5e1';
+      ctx.fillStyle = revealed ? '#fef9c3' : '#cbd5e1';
       ctx.fillText(text, bx, by + 1);
     },
   };

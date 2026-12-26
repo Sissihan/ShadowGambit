@@ -136,9 +136,9 @@ window.ShadowChess = window.ShadowChess || {};
 
       ctx.fillStyle = 'rgba(167, 139, 250, 0.7)';
       ctx.font = 'bold 15px KaiTi, serif';
-      ctx.fillText('楚  河', ox + 1.5 * cw, oy + 4.55 * ch);
+      ctx.fillText(SC.t ? SC.t('board.chu') : '楚  河', ox + 1.5 * cw, oy + 4.55 * ch);
       ctx.fillStyle = 'rgba(252, 165, 165, 0.75)';
-      ctx.fillText('汉  界', ox + 5.2 * cw, oy + 4.55 * ch);
+      ctx.fillText(SC.t ? SC.t('board.han') : '汉  界', ox + 5.2 * cw, oy + 4.55 * ch);
     }
 
     drawFogLayer() {
@@ -154,8 +154,8 @@ window.ShadowChess = window.ShadowChess || {};
       ctx.fillStyle = 'rgba(167, 139, 250, 0.12)';
       ctx.font = '11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('暗', ox + 4 * cw, oy + 1.8 * ch);
-      ctx.fillText('雾', ox + 4 * cw, oy + 2.4 * ch);
+      ctx.fillText(SC.t ? SC.t('board.fogChar1') : '暗', ox + 4 * cw, oy + 1.8 * ch);
+      ctx.fillText(SC.t ? SC.t('board.fogChar2') : '雾', ox + 4 * cw, oy + 2.4 * ch);
     }
 
     drawMoveTrails() {

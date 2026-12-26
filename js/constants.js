@@ -64,12 +64,19 @@ window.ShadowChess = window.ShadowChess || {};
   });
 
   SC.pieceCode = (piece) => (piece ? piece.color + piece.type : null);
-  SC.pieceLabel = (piece) => SC.PIECE_NAMES[SC.pieceCode(piece)] || '?';
+  SC.pieceLabel = (piece) => {
+    const code = SC.pieceCode(piece);
+    if (SC.t) {
+      const translated = SC.t('piece.' + code);
+      if (translated && translated !== 'piece.' + code) return translated;
+    }
+    return SC.PIECE_NAMES[code] || '?';
+  };
 
   /** 战损条目显示名；敌方暗子被吃时返回 null（UI 显示「背+暗」） */
   SC.casualtyLabel = (entry) => {
     if (!entry) return '?';
     if (entry.color === SC.BLACK && !entry.revealedAtCapture) return null;
-    return SC.PIECE_NAMES[entry.color + entry.type] || '?';
+    return SC.pieceLabel({ color: entry.color, type: entry.type });
   };
 })(window.ShadowChess);
